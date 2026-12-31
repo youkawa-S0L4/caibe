@@ -1,5 +1,8 @@
 name: Build APK
-on: [push, workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    paths: ['index.html', '[0-9][0-9]-*', 'caibe.zip', 'assets/**', '.github/workflows/**']
 permissions:
   contents: write
 jobs:
@@ -13,7 +16,16 @@ jobs:
         with: { gradle-version: '8.7' }
       - run: unzip -q caibe.zip -d p
       - name: Lấy bản game mới (nếu có)
-        run: if [ -f index.html ]; then cp index.html p/app/src/main/assets/www/index.html; fi
+        run: |
+          W=p/app/src/main/assets/www
+          if [ -f 01-khung-giaodien.html ]; then
+            # ghép các phần lại theo thứ tự; thiếu file nào là build báo đỏ
+            cat 01-khung-giaodien.html 02-sanh-cho.html 03-do-hoa-nha-cua.js 04-ban-do-cong-trinh.js 05-dieu-khien-cong-an.js 06-am-thanh-anh-sang-sung.js 07-nguoi-dan-thoi-tiet-fps.js 08-cot-truyen-dien-thoai-luu.js 09-menu-vong-lap.js 10-ngan-hang-quan-su-quan-net.js 11-nut-bam.html > $W/index.html
+          elif [ -f index.html ]; then cp index.html $W/index.html; fi
+          # kiểm tra lỗi cú pháp trước khi đóng APK
+          node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");for(const m of s.matchAll(/<script>([\s\S]*?)<\/script>/g))if(!m[1].includes("document.write"))new Function(m[1])' $W/index.html
+          # file hình/nhạc/video mới hoặc thay thế: bỏ vào thư mục assets/
+          if [ -d assets ]; then cp -r assets/. p/app/src/main/assets/www/assets/; fi
       - name: Đóng gói three.js vào app
         working-directory: p/app/src/main/assets/www
         run: |
