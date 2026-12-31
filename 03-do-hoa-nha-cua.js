@@ -163,7 +163,9 @@ const KM={paver:std(TX.paver,.4),grass:std(TX.grass,.09),dirt:std(TX.dirt,.25),a
  tin:std(TX.tin,.35,{roughness:.85,metalness:.08}),tile:std(TX.tile,.35),noise:std(TX.noise,.4),cloth:std(TX.cloth,.5),stripe:std(TX.stripe,.12),
  frond:std(TX.frond,0,{alphaTest:.45,side:T.DoubleSide}),inox:std(TX.noise,0,{roughness:.7,metalness:.4}),win:std(TX.noise,0,{color:0x35454c,emissive:0xffc66a,emissiveIntensity:0,roughness:.6}),
  rice:new T.MeshStandardMaterial({side:T.DoubleSide,roughness:1})};
-const wind={value:0};
+const wind={value:0},seeFade={value:0};
+for(const m of[KM.frond,KM.wood]){const prev=m.onBeforeCompile,key='see'+prev.toString()+(m===KM.frond);m.customProgramCacheKey=()=>key;
+ m.onBeforeCompile=(s,r)=>{prev.call(m,s,r);s.uniforms.seeFade=seeFade;s.fragmentShader='uniform float seeFade;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n if(length(vViewPosition)<seeFade&&(mod(gl_FragCoord.x,2.)>1.||mod(gl_FragCoord.y,2.)>1.))discard;')}}
 KM.rice.onBeforeCompile=s=>{s.uniforms.wt=wind;s.vertexShader='uniform float wt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.x+=sin(wt*2.+instanceMatrix[3].x*.25+instanceMatrix[3].z*.3)*.22*position.y;')};
 const batch=[];let cur=0;
 const KC={0x5da836:'grass',0x44484c:'asphalt',0x9b9d98:'concrete',0x8a6038:'concrete',0x7d7f7a:'concrete',0x9a6b3f:'wood',0x6b4526:'wood',0x8c6a45:'wood',0x7a5a39:'wood',0x7a4f2a:'wood'},TINT={0x44484c:0x4a4d52,0x8a6038:0x8f9a7e};

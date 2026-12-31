@@ -169,7 +169,7 @@ function lockStep(o,dt){
  ring.style.display=lock&&pv.z<1?'':'none';ring.style.left=(pv.x+1)*50+'%';ring.style.top=(1-pv.y)*50+'%';
 }
 /* ===== Cửa hàng, giáp, gara ===== */
-const bar=ui('left:50%;top:170px;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap');
+const bar=ui('left:50%;bottom:6px;transform:translateX(-50%);display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:6px;width:max-content;max-width:36vw;opacity:.85');
 const btn=(top,fn)=>{const b=document.createElement('button');b.className='hb';b.style.cssText='padding:6px 10px;border-radius:12px;font:600 13px sans-serif;display:none;pointer-events:auto';b.onclick=fn;b.onpointerdown=e=>e.stopPropagation();bar.appendChild(b);return b};
 const kickB=btn(0,()=>{
  const o=ride||me,dx=football.position.x-o.x,dz=football.position.z-o.z;

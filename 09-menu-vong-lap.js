@@ -53,6 +53,7 @@ function hitFx(n,d,dead){hv.set(n.x,2.4,n.z).project(cam);if(hv.z<1)pop(dead?'H�
 const stat={hit:0,run:0,earn:0},CH=[['hit','Đánh hoặc bắn trúng',8,3e5],['run','Chạy xe (mét)',800,3e5],['earn','Kiếm tiền (nghìn đồng)',500,4e5]];
 const chip=ui('left:calc(170px + env(safe-area-inset-left,0px));top:calc(68px + max(env(safe-area-inset-top,0px),28px));font:600 12px sans-serif;color:#ffe9a8;background:#0d1c24cc;padding:2px 8px;border-radius:8px;white-space:nowrap');
 let lastM=null,lastHero=-1;
+let chipStep='',chipT=0;
 function progress(dt){
  const m=heroes[hero].m;if(hero===lastHero&&m>lastM){const g=m-lastM;stat.earn+=g/1e3;pop('+'+g.toLocaleString('vi-VN')+'đ',50,40,'#8fe37a')}
  lastM=m;lastHero=hero;
@@ -60,6 +61,7 @@ function progress(dt){
  const c=CH[(own.ch||0)%CH.length],k=c[0];own.cp=(own.cp||0)+stat[k];stat.hit=stat.run=stat.earn=0;
  if(own.cp>=c[2]){own.ch=(own.ch||0)+1;own.cp=0;heroes[hero].m+=c[3];lastM=heroes[hero].m;say('Xong thử thách, thưởng '+c[3].toLocaleString('vi-VN')+'đ');save()}
  const txt=c[1]+' '+Math.floor(own.cp)+'/'+c[2];if(chip.textContent!==txt)chip.textContent=txt;
+ const step=(own.ch||0)+':'+Math.floor(own.cp/c[2]*4);if(step!==chipStep){chipStep=step;chipT=4}chipT-=dt;chip.style.visibility=chipT>0?'':'hidden';
 }
 function helped(){own.rep=min(10,(own.rep||0)+1);
  if(own.rep>=3&&!stash&&random()<.6){stash=[pick([-1,1])*(30+random()*80),pick([-36,36])];way=stash.slice();say('Bà con chỉ chỗ giấu đồ, xem bản đồ')}}
@@ -178,7 +180,7 @@ function tickBody(){if(paused||(frame>1&&document.getElementById('wt-intro'))){c
  for(const c of traffic){
   const nearPlayer=hypot(me.x-c.x,me.z-c.z)<9;
   const danger=nearPlayer&&(wanted>0||abs(ride?.s||0)>8||wi>0);
-  if(danger&&!c.driverRun){c.driverRun=5.5;c.v=0;c.driver.visible=true;c.driver.position.set(c.x+c.d*1.8,0,c.z+1.8);c.driverHeading=Math.atan2(me.x-c.x,me.z-c.z)+PI;say('Tài xế hoảng sợ, bỏ xe chạy!')}
+  if(danger&&c.driver&&!c.driverRun){c.driverRun=5.5;c.v=0;c.driver.visible=true;c.driver.position.set(c.x+c.d*1.8,0,c.z+1.8);c.driverHeading=Math.atan2(me.x-c.x,me.z-c.z)+PI;say('Tài xế hoảng sợ, bỏ xe chạy!')}
   if(c.driverRun>0){
    c.driverRun-=dt;c.v=0;const a=c.driverHeading;c.driver.position.x+=sin(a)*4.2*dt;c.driver.position.z+=cos(a)*4.2*dt;c.driver.rotation.y=a;
    const q=sin(t*10)*.65;c.driverRig.legs.forEach((l,i)=>l.rotation.x=i?q:-q);c.driverRig.knees.forEach((k,i)=>k.rotation.x=max(0,i?q:-q));
@@ -237,7 +239,7 @@ function tickBody(){if(paused||(frame>1&&document.getElementById('wt-intro'))){c
   cam.position.copy(camPos);cam.lookAt(o.x,inside?o.y+.8:cy,o.z);
   if(aim){const fx=sin(yaw),fz=cos(yaw);cam.position.set(o.x-fx*2.4-fz*.9,o.y+2.3,o.z-fz*2.4+fx*.9);cam.lookAt(o.x+fx*20-fz*.9,o.y+2.3-(pitch-rec*.04)*7,o.z+fz*20+fx*.9)}
  }
- camFx(o,rdt,inside);indoorView(o,inside);
+ camFx(o,rdt,inside);indoorView(o,inside);seeFade.value=inside||aim?0:max(0,hypot(cam.position.x-o.x,cam.position.y-o.y-1,cam.position.z-o.z)-.6);
  sun.position.set(o.x+30,55,o.z+20);sun.target.position.set(o.x,0,o.z);
  // Giao diện
  areaName(o);
@@ -262,11 +264,11 @@ function tickBody(){if(paused||(frame>1&&document.getElementById('wt-intro'))){c
  $('f').textContent=ride?'Xuống':n===boat?'Lên xuồng':!n&&jackable()?'Cướp xe':'Lên xe';$('f').style.borderColor=n?'#f5c64f':'';const fOk=ride||n||jackable();$('f').hidden=!fOk;
   const shoot=!ride||(!ride.army&&wi===3&&ride!==car);
   $('gun').hidden=!shoot;$('aim').hidden=!(shoot&&wi>=2);$('wp').hidden=!shoot;
-  $('j').hidden=!(!ride||ride===bike);$('sw').hidden=!!ride;$('run').hidden=!!ride;
+  $('j').hidden=!(!ride||ride===bike);$('sw').hidden=!!ride;$('run').hidden=!!ride;for(const id of['act','climb']){const e=$(id);if(e)e.hidden=!!ride}
  }
  effects(dt,rdt,jx);sound(ts,copNear);if(!(frame%3))drawMap();juice(rdt,daylightN);cullBegin();blobStep();reflect(daylightN);R.render(scene,cam);cullEnd();autoQuality();
 }
 let errShown=false;
-function tick(now=0){requestAnimationFrame(tick);if(touch&&now-lastF<10)return;lastF=now;try{tickBody()}catch(e){if(!errShown){errShown=true;console.error(e);ui('left:6px;bottom:2px;z-index:200;color:#ff8a8a;font:11px sans-serif;background:#000a;padding:2px 6px').textContent='Lỗi: '+e.message}}}
+function tick(now=0){requestAnimationFrame(tick);if(touch&&now-lastF<10)return;lastF=now;try{tickBody()}catch(e){if(!errShown){errShown=true;console.error(e);const box=ui('left:6px;bottom:2px;z-index:200;color:#ff8a8a;font:11px sans-serif;background:#000a;padding:2px 6px');box.textContent='Lỗi: '+e.message;setTimeout(()=>box.remove(),8000)}}}
 R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>location.reload(),800)});
 

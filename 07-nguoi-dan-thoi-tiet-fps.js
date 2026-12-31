@@ -263,7 +263,7 @@ const fpsBox=ui('right:6px;bottom:2px;color:#fff;font:600 11px sans-serif;text-s
 const basePR=min(devicePixelRatio,touch?1.1:1.25);
 let dr=1,level=0,fN=0,fT=performance.now(),good=0,wait=5,hudT=0,crowdT=0;
 function setLevel(l){
- level=l;R.setPixelRatio(touch?min(devicePixelRatio,(l>=4?.75:1.1)*dr):min(basePR,l>=4?.68:l>=1?1:basePR));lampM.size=l>=3?1.2:1.8;cam.far=l>=3?210:400;cam.updateProjectionMatrix();
+ level=l;R.setPixelRatio(touch?min(devicePixelRatio,max(.85,(l>=4?.95:1.1)*dr)):min(basePR,l>=4?.68:l>=1?1:basePR));lampM.size=l>=3?1.2:1.8;cam.far=l>=3?210:400;cam.updateProjectionMatrix();
  const k=l>=1?256:512;if(rt.width!==k)rt.setSize(k,k);
 }
 if(touch)setLevel(3);
